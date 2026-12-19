@@ -231,7 +231,7 @@
           <button type="submit" class="btn">Kalem Ekle</button>
         </form>
         <table>
-          <thead><tr><th>Açıklama</th><th>Miktar</th><th>Birim Fiyat</th><th>Toplam</th><th></th></tr></thead>
+          <thead><tr><th>No</th><th>Açıklama</th><th>Miktar</th><th>Birim Fiyat</th><th>Toplam</th><th></th></tr></thead>
           <tbody id="detail-items-body"></tbody>
         </table>
         <div class="summary-box">
@@ -280,7 +280,6 @@
       });
     });
 
-    /* Teklif oluştururken kalem satırları */
     window.addDraftRow = (desc = "", qty = 1, unit = "Adet", price = "") => {
       const wrap = document.getElementById("draft-rows");
       const row = document.createElement("div");
@@ -409,7 +408,7 @@
         `<strong>Başlık:</strong> ${esc(activeQuote.title)} | <strong>Müşteri:</strong> ${esc(cust?.name || "-")}` +
         (proj ? ` | <strong>Proje:</strong> ${esc(proj.code)} - ${esc(proj.title)}` : "");
 
-      const { data, error } = await supabaseClient.from("quote_items").select("*").eq("quote_id", id).order("id", { ascending: true });
+      const { data, error } = await supabaseClient.from("quote_items").select("*").eq("quote_id", id).order("line_no", { ascending: true });
       if (error) { showToast(error.message); return; }
       activeItems = data || [];
       renderDetailItems();
@@ -424,15 +423,16 @@
       const vat = (sub * vatRate) / 100;
       const total = sub + vat;
 
-      document.getElementById("detail-items-body").innerHTML = activeItems.map(i => `
+      document.getElementById("detail-items-body").innerHTML = activeItems.map((i, idx) => `
         <tr>
+          <td>${i.line_no ?? (idx + 1)}</td>
           <td>${esc(i.description)}</td>
           <td>${i.qty} ${esc(i.unit || "")}</td>
           <td>${fmt(i.unit_price)}</td>
           <td><strong>${fmt(getLineTotal(i))}</strong></td>
           <td><button class="btn-sm btn-danger" onclick="window.deleteItem('${i.id}')">Sil</button></td>
         </tr>
-      `).join("") || `<tr><td colspan="5">Henüz kalem yok; yukarıdan kalem ekleyebilirsin.</td></tr>`;
+      `).join("") || `<tr><td colspan="6">Henüz kalem yok; yukarıdan kalem ekleyebilirsin.</td></tr>`;
 
       document.getElementById("sum-sub").textContent = fmt(sub);
       document.getElementById("sum-vat-rate").textContent = vatRate;
@@ -465,9 +465,11 @@
       const qty = Number(document.getElementById("item-qty").value || 1);
       const unit = document.getElementById("item-unit").value.trim() || "Adet";
       const unit_price = Number(document.getElementById("item-price").value || 0);
+      const maxLine = activeItems.reduce((m, i) => Math.max(m, Number(i.line_no || 0)), 0);
+      const line_no = maxLine + 1;
 
       const { data, error } = await supabaseClient.from("quote_items")
-        .insert([{ quote_id: activeQuote.id, description, qty, unit, unit_price }])
+        .insert([{ quote_id: activeQuote.id, line_no, description, qty, unit, unit_price }])
         .select().single();
       if (error) { showToast(error.message); return; }
       activeItems.push(data);
@@ -488,7 +490,7 @@
       const vat = (sub * vatRate) / 100;
       const total = sub + vat;
       const rowsHtml = activeItems.length
-        ? activeItems.map((i, idx) => `<tr><td>${idx+1}</td><td>${esc(i.description)}</td><td>${i.qty} ${esc(i.unit||"")}</td><td style="text-align:right">${fmt(i.unit_price)}</td><td style="text-align:right">${fmt(getLineTotal(i))}</td></tr>`).join("")
+        ? activeItems.map((i, idx) => `<tr><td>${i.line_no ?? (idx+1)}</td><td>${esc(i.description)}</td><td>${i.qty} ${esc(i.unit||"")}</td><td style="text-align:right">${fmt(i.unit_price)}</td><td style="text-align:right">${fmt(getLineTotal(i))}</td></tr>`).join("")
         : `<tr><td>1</td><td>${esc(activeQuote.title)}</td><td>1</td><td style="text-align:right">${fmt(sub)}</td><td style="text-align:right">${fmt(sub)}</td></tr>`;
 
       const win = window.open("", "_blank", "width=900,height=720");
@@ -574,7 +576,11 @@
       }]).select().single();
       if (qErr) { showToast(qErr.message); return; }
 
-      const rowsToInsert = draftItems.map(i => ({ ...i, quote_id: createdQuote.id }));
+      const rowsToInsert = draftItems.map((i, idx) => ({
+        ...i,
+        quote_id: createdQuote.id,
+        line_no: idx + 1
+      }));
       const { error: iErr } = await supabaseClient.from("quote_items").insert(rowsToInsert);
       if (iErr) { showToast("Teklif eklendi ama kalem hatası: " + iErr.message); return; }
 
