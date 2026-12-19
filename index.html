@@ -329,7 +329,7 @@
         `<strong>Konu:</strong> ${esc(activeQuote.title)} | <strong>Müşteri:</strong> ${esc(cust?.name || "-")}` +
         (proj ? ` | <strong>Proje:</strong> ${esc(proj.code)} - ${esc(proj.title)}` : "");
 
-      const { data, error } = await supabase.from("quote_items").select("*").eq("quote_id", id).order("created_at", { ascending: true });
+      const { data, error } = await supabase.from("quote_items").select("*").eq("quote_id", id).order("id", { ascending: true });
       if (error) { showToast(error.message); return; }
       activeItems = data || [];
       renderDetailItems();
