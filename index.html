@@ -30,15 +30,21 @@
     .kpi .value { font-size: 28px; font-weight: 700; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
     .card h2 { font-size: 16px; font-weight: 600; margin-bottom: 14px; }
-    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; align-items: end; }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; align-items: end; margin-bottom: 16px; }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
     input, select { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; }
     .btn { background: var(--primary); color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
     .btn:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #0f172a; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
     .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 6px; border: 1px solid var(--border); background: #fff; color: var(--text); cursor: pointer; font-weight: 600; }
     .btn-sm:hover { border-color: var(--primary); color: var(--primary); }
     .btn-danger:hover { border-color: var(--danger); color: var(--danger); }
     .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
+    .draft-items { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: #f8fafc; margin-bottom: 16px; }
+    .draft-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .draft-row { display: grid; grid-template-columns: 3fr 90px 95px 130px 120px 64px; gap: 8px; margin-bottom: 8px; align-items: center; }
+    .draft-total-line { font-size: 13px; font-weight: 600; text-align: right; color: #0f172a; }
+    .totals-bar { display: flex; justify-content: flex-end; gap: 24px; flex-wrap: wrap; align-items: center; padding-top: 12px; border-top: 1px solid var(--border); font-size: 14px; }
     table { width: 100%; border-collapse: collapse; }
     th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); font-size: 14px; }
     th { font-size: 12px; text-transform: uppercase; color: var(--muted); background: #f8fafc; }
@@ -54,15 +60,18 @@
     .modal-shell { width: 100%; max-width: 860px; background: #fff; border-radius: 12px; overflow: hidden; }
     .modal-toolbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: var(--sidebar); color: #fff; }
     .modal-body { padding: 24px; }
-    .item-form { display: grid; grid-template-columns: 2fr 85px 95px 120px auto; gap: 8px; align-items: end; margin-bottom: 16px; }
+    .item-form { display: grid; grid-template-columns: 2.5fr 85px 95px 120px auto; gap: 8px; align-items: end; margin-bottom: 16px; }
     .summary-box { margin-top: 16px; margin-left: auto; width: 300px; font-size: 14px; }
     .summary-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); }
     .summary-total { display: flex; justify-content: space-between; padding: 10px 0; font-size: 16px; font-weight: 700; }
+    @media (max-width: 900px) {
+      .draft-row { grid-template-columns: 1fr 1fr; }
+      .item-form { grid-template-columns: 1fr 1fr; }
+    }
     @media (max-width: 820px) {
       body { flex-direction: column; }
       .sidebar { width: 100%; flex-direction: row; overflow-x: auto; align-items: center; }
       .brand, .sidebar-footer { display: none; }
-      .item-form { grid-template-columns: 1fr 1fr; }
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -155,31 +164,47 @@
 
     <section id="quotes" class="section">
       <div class="card">
-        <h2>+ Yeni Teklif Oluştur</h2>
-        <form id="quote-form" class="form-row">
-          <div><label>Teklif No *</label><input type="text" id="quote-no" placeholder="TKL-2026-001" required /></div>
-          <div><label>Teklif Konusu *</label><input type="text" id="quote-title" required /></div>
-          <div><label>Müşteri *</label><select id="quote-customer" required></select></div>
-          <div><label>Proje</label><select id="quote-project"><option value="">Seçilmedi</option></select></div>
-          <div><label>Ara Toplam (TL) *</label><input type="number" step="0.01" id="quote-subtotal" required /></div>
-          <div><label>KDV (%)</label><input type="number" step="1" id="quote-vat" value="20" /></div>
-          <div>
-            <label>Durum</label>
-            <select id="quote-status">
-              <option value="draft">draft</option>
-              <option value="sent">sent</option>
-              <option value="approved">approved</option>
-              <option value="rejected">rejected</option>
-            </select>
+        <h2>+ Yeni Teklif Oluştur (Kalem Kalem)</h2>
+        <form id="quote-form">
+          <div class="form-row">
+            <div><label>Teklif No *</label><input type="text" id="quote-no" placeholder="TKL-2026-001" required /></div>
+            <div><label>Teklif Başlığı (İç Takip) *</label><input type="text" id="quote-title" placeholder="Örn: Zonguldak Yurt Mekanik Teklifi" required /></div>
+            <div><label>Müşteri *</label><select id="quote-customer" required></select></div>
+            <div><label>Proje</label><select id="quote-project"><option value="">Seçilmedi</option></select></div>
+            <div><label>KDV (%)</label><input type="number" step="1" id="quote-vat" value="20" /></div>
+            <div>
+              <label>Durum</label>
+              <select id="quote-status">
+                <option value="draft">draft</option>
+                <option value="sent">sent</option>
+                <option value="approved">approved</option>
+                <option value="rejected">rejected</option>
+              </select>
+            </div>
           </div>
-          <div><button type="submit" class="btn">Teklif Kaydet</button></div>
+
+          <div class="draft-items">
+            <div class="draft-head">
+              <strong style="font-size:13px;">Teklif Kalemleri (Açıklama / Miktar / Birim / Fiyat)</strong>
+              <button type="button" class="btn-secondary" onclick="window.addDraftRow()">+ Kalem Satırı Ekle</button>
+            </div>
+            <div id="draft-rows"></div>
+          </div>
+
+          <div class="totals-bar">
+            <div>Ara Toplam: <strong id="draft-sub">₺0,00</strong></div>
+            <div>KDV: <strong id="draft-vat">₺0,00</strong></div>
+            <div>Genel Toplam: <strong id="draft-total">₺0,00</strong></div>
+            <button type="submit" class="btn">Teklifi Kaydet</button>
+          </div>
         </form>
       </div>
+
       <div class="card">
         <h2>Teklif Listesi</h2>
         <table>
           <thead>
-            <tr><th>Teklif No</th><th>Konu</th><th>Müşteri / Proje</th><th>KDV Dahil Tutar</th><th>Durum</th><th>İşlemler</th></tr>
+            <tr><th>Teklif No</th><th>Başlık</th><th>Müşteri / Proje</th><th>KDV Dahil Tutar</th><th>Durum</th><th>İşlemler</th></tr>
           </thead>
           <tbody id="quotes-body"></tbody>
         </table>
@@ -255,13 +280,45 @@
       });
     });
 
+    /* Teklif oluştururken kalem satırları */
+    window.addDraftRow = (desc = "", qty = 1, unit = "Adet", price = "") => {
+      const wrap = document.getElementById("draft-rows");
+      const row = document.createElement("div");
+      row.className = "draft-row";
+      row.innerHTML = `
+        <input type="text" class="d-desc" placeholder="Kalem açıklaması (ör. Galvaniz kanal imalatı)" value="${esc(desc)}" required />
+        <input type="number" step="0.01" class="d-qty" placeholder="Miktar" value="${qty}" oninput="window.recalcDraft()" required />
+        <input type="text" class="d-unit" placeholder="Birim" value="${esc(unit)}" />
+        <input type="number" step="0.01" class="d-price" placeholder="Birim Fiyat" value="${price}" oninput="window.recalcDraft()" required />
+        <div class="draft-total-line d-line">₺0,00</div>
+        <button type="button" class="btn-sm btn-danger" onclick="this.parentElement.remove(); window.recalcDraft();">Sil</button>
+      `;
+      wrap.appendChild(row);
+      window.recalcDraft();
+    };
+
+    window.recalcDraft = () => {
+      const rows = [...document.querySelectorAll("#draft-rows .draft-row")];
+      let sub = 0;
+      rows.forEach(r => {
+        const q = Number(r.querySelector(".d-qty")?.value || 0);
+        const p = Number(r.querySelector(".d-price")?.value || 0);
+        const lt = q * p;
+        sub += lt;
+        const el = r.querySelector(".d-line");
+        if (el) el.textContent = fmt(lt);
+      });
+      const vatRate = Number(document.getElementById("quote-vat")?.value || 0);
+      const vat = (sub * vatRate) / 100;
+      document.getElementById("draft-sub").textContent = fmt(sub);
+      document.getElementById("draft-vat").textContent = fmt(vat);
+      document.getElementById("draft-total").textContent = fmt(sub + vat);
+    };
+    document.getElementById("quote-vat").addEventListener("input", () => window.recalcDraft());
+
     function initClient() {
-      if (!window.supabase || !window.supabase.createClient) {
-        throw new Error("Supabase SDK yüklenemedi.");
-      }
-      if (!SUPABASE_KEY || SUPABASE_KEY.includes("BURAYA_")) {
-        throw new Error("SUPABASE_KEY girilmemiş.");
-      }
+      if (!window.supabase || !window.supabase.createClient) throw new Error("Supabase SDK yüklenemedi.");
+      if (!SUPABASE_KEY || SUPABASE_KEY.includes("BURAYA_")) throw new Error("SUPABASE_KEY girilmemiş.");
       supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     }
 
@@ -318,7 +375,7 @@
               </select>
             </td>
             <td class="actions-cell">
-              <button class="btn-sm" onclick="window.openQuoteDetail('${q.id}')">Detay</button>
+              <button class="btn-sm" onclick="window.openQuoteDetail('${q.id}')">Detay / Kalemler</button>
               <button class="btn-sm" onclick="window.openQuoteDetail('${q.id}', true)">PDF</button>
               <button class="btn-sm btn-danger" onclick="window.deleteQuote('${q.id}')">Sil</button>
             </td>
@@ -349,7 +406,7 @@
 
       document.getElementById("detail-title").textContent = `Teklif: ${activeQuote.quote_no}`;
       document.getElementById("detail-meta").innerHTML =
-        `<strong>Konu:</strong> ${esc(activeQuote.title)} | <strong>Müşteri:</strong> ${esc(cust?.name || "-")}` +
+        `<strong>Başlık:</strong> ${esc(activeQuote.title)} | <strong>Müşteri:</strong> ${esc(cust?.name || "-")}` +
         (proj ? ` | <strong>Proje:</strong> ${esc(proj.code)} - ${esc(proj.title)}` : "");
 
       const { data, error } = await supabaseClient.from("quote_items").select("*").eq("quote_id", id).order("id", { ascending: true });
@@ -375,7 +432,7 @@
           <td><strong>${fmt(getLineTotal(i))}</strong></td>
           <td><button class="btn-sm btn-danger" onclick="window.deleteItem('${i.id}')">Sil</button></td>
         </tr>
-      `).join("") || `<tr><td colspan="5">Kalem yok (teklif ana tutarı baz alınıyor).</td></tr>`;
+      `).join("") || `<tr><td colspan="5">Henüz kalem yok; yukarıdan kalem ekleyebilirsin.</td></tr>`;
 
       document.getElementById("sum-sub").textContent = fmt(sub);
       document.getElementById("sum-vat-rate").textContent = vatRate;
@@ -454,7 +511,7 @@
         </div>
         <div class="meta">
           <div class="box"><strong>Müşteri:</strong> ${esc(cust?.name || "-")}</div>
-          <div class="box"><strong>Konu:</strong> ${esc(activeQuote.title)}${proj ? `<br><strong>Proje:</strong> ${esc(proj.code)} - ${esc(proj.title)}` : ""}</div>
+          <div class="box"><strong>Başlık:</strong> ${esc(activeQuote.title)}${proj ? `<br><strong>Proje:</strong> ${esc(proj.code)} - ${esc(proj.title)}` : ""}</div>
         </div>
         <table><thead><tr><th>#</th><th>Açıklama</th><th>Miktar</th><th style="text-align:right">Birim</th><th style="text-align:right">Tutar</th></tr></thead><tbody>${rowsHtml}</tbody></table>
         <table class="tot">
@@ -494,21 +551,42 @@
       const title = document.getElementById("quote-title").value.trim();
       const customer_id = document.getElementById("quote-customer").value;
       const project_id = document.getElementById("quote-project").value || null;
-      const subtotal = Number(document.getElementById("quote-subtotal").value || 0);
       const vat_rate = Number(document.getElementById("quote-vat").value || 0);
-      const total = subtotal + (subtotal * vat_rate) / 100;
       const status = document.getElementById("quote-status").value;
+
+      const draftItems = [...document.querySelectorAll("#draft-rows .draft-row")].map(r => ({
+        description: r.querySelector(".d-desc").value.trim(),
+        qty: Number(r.querySelector(".d-qty").value || 1),
+        unit: r.querySelector(".d-unit").value.trim() || "Adet",
+        unit_price: Number(r.querySelector(".d-price").value || 0)
+      })).filter(i => i.description);
+
+      if (!draftItems.length) { showToast("En az 1 kalem satırı girin."); return; }
+
+      const subtotal = draftItems.reduce((s, i) => s + (i.qty * i.unit_price), 0);
+      const total = subtotal + (subtotal * vat_rate) / 100;
 
       const sameRevs = allQuotes.filter(q => q.quote_no === quote_no).map(q => Number(q.revision_no || 0));
       const revision_no = sameRevs.length ? Math.max(...sameRevs) + 1 : 0;
 
-      const { error } = await supabaseClient.from("quotes").insert([{
+      const { data: createdQuote, error: qErr } = await supabaseClient.from("quotes").insert([{
         quote_no, revision_no, title, customer_id, project_id, subtotal, vat_rate, total, currency: "TRY", status
-      }]);
-      if (error) showToast(error.message);
-      else { e.target.reset(); document.getElementById("quote-vat").value = 20; showToast("Teklif kaydedildi."); loadData(); }
+      }]).select().single();
+      if (qErr) { showToast(qErr.message); return; }
+
+      const rowsToInsert = draftItems.map(i => ({ ...i, quote_id: createdQuote.id }));
+      const { error: iErr } = await supabaseClient.from("quote_items").insert(rowsToInsert);
+      if (iErr) { showToast("Teklif eklendi ama kalem hatası: " + iErr.message); return; }
+
+      e.target.reset();
+      document.getElementById("quote-vat").value = 20;
+      document.getElementById("draft-rows").innerHTML = "";
+      window.addDraftRow();
+      showToast("Teklif ve kalemleri kaydedildi.");
+      loadData();
     });
 
+    window.addDraftRow();
     loadData();
   </script>
 </body>
