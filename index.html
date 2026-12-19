@@ -37,7 +37,7 @@
     .status-badge.error { background: #fee2e2; color: var(--danger); }
 
     /* KPI Cards */
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-bottom: 24px; }
     .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
     .kpi .label { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
     .kpi .value { font-size: 28px; font-weight: 700; }
@@ -45,7 +45,7 @@
     /* Card & Forms */
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
     .card h2 { font-size: 16px; font-weight: 600; margin-bottom: 14px; }
-    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
     input, select { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; outline: none; background: #fff; }
     input:focus, select:focus { border-color: var(--primary); }
@@ -57,9 +57,10 @@
     th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); font-size: 14px; }
     th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); background: #f8fafc; }
     .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #e0f2fe; color: #0369a1; }
-    .pill.active { background: #dcfce7; color: #15803d; }
+    .pill.active, .pill.approved { background: #dcfce7; color: #15803d; }
     .pill.completed { background: #f1f5f9; color: #475569; }
-    .pill.offer { background: #fef3c7; color: #b45309; }
+    .pill.offer, .pill.sent { background: #fef3c7; color: #b45309; }
+    .pill.rejected { background: #fee2e2; color: #b91c1c; }
 
     .section { display: none; }
     .section.active { display: block; }
@@ -74,7 +75,8 @@
     <button class="nav-btn active" data-tab="dashboard">📊 Genel Özet</button>
     <button class="nav-btn" data-tab="customers">🏢 Müşteriler</button>
     <button class="nav-btn" data-tab="projects">🏗️ Projeler</button>
-    <div class="sidebar-footer">Supabase Canlı Bağlantı</div>
+    <button class="nav-btn" data-tab="quotes">📝 Teklifler</button>
+    <div class="sidebar-footer">crm.noblevent.com.tr</div>
   </aside>
 
   <!-- Ana Ekran -->
@@ -86,7 +88,7 @@
 
     <!-- 1. Özet Sekmesi -->
     <section id="dashboard" class="section active">
-      <div class="grid-3">
+      <div class="grid-4">
         <div class="kpi">
           <div class="label">Toplam Müşteri</div>
           <div class="value" id="kpi-customers">0</div>
@@ -96,8 +98,12 @@
           <div class="value" id="kpi-projects">0</div>
         </div>
         <div class="kpi">
-          <div class="label">Aktif / Aday (Lead) Proje</div>
+          <div class="label">Aktif / Aday Proje</div>
           <div class="value" id="kpi-active">0</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Toplam Teklif</div>
+          <div class="value" id="kpi-quotes">0</div>
         </div>
       </div>
 
@@ -157,7 +163,7 @@
           </div>
           <div>
             <label>Proje Başlığı *</label>
-            <input type="text" id="proj-title" placeholder="Örn: Akasya AVM Havalandırma" required />
+            <input type="text" id="proj-title" placeholder="Örn: Zonguldak Yurt Havalandırma" required />
           </div>
           <div>
             <label>Müşteri *</label>
@@ -186,6 +192,69 @@
         </table>
       </div>
     </section>
+
+    <!-- 4. Teklifler Sekmesi -->
+    <section id="quotes" class="section">
+      <div class="card">
+        <h2>+ Yeni Teklif Oluştur</h2>
+        <form id="quote-form" class="form-row">
+          <div>
+            <label>Teklif No *</label>
+            <input type="text" id="quote-no" placeholder="TKL-2026-001" required />
+          </div>
+          <div>
+            <label>Teklif Konusu *</label>
+            <input type="text" id="quote-title" placeholder="Havalandırma Kanal İmalatı" required />
+          </div>
+          <div>
+            <label>Müşteri *</label>
+            <select id="quote-customer" required></select>
+          </div>
+          <div>
+            <label>Proje</label>
+            <select id="quote-project">
+              <option value="">Seçilmedi</option>
+            </select>
+          </div>
+          <div>
+            <label>Ara Toplam (TL) *</label>
+            <input type="number" step="0.01" id="quote-subtotal" placeholder="150000" required />
+          </div>
+          <div>
+            <label>KDV (%)</label>
+            <input type="number" step="1" id="quote-vat" value="20" />
+          </div>
+          <div>
+            <label>Durum</label>
+            <select id="quote-status">
+              <option value="draft">Taslak (draft)</option>
+              <option value="sent">Gönderildi (sent)</option>
+              <option value="approved">Onaylandı (approved)</option>
+              <option value="rejected">Reddedildi (rejected)</option>
+            </select>
+          </div>
+          <div>
+            <button type="submit" class="btn">Teklif Kaydet</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Teklif Listesi</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Teklif No</th>
+              <th>Konu</th>
+              <th>Müşteri / Proje</th>
+              <th>KDV Dahil Tutar</th>
+              <th>Durum</th>
+            </tr>
+          </thead>
+          <tbody id="quotes-body"></tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <div id="toast"></div>
@@ -200,6 +269,7 @@
 
     let allCustomers = [];
     let allProjects = [];
+    let allQuotes = [];
 
     function showToast(msg) {
       const t = document.getElementById("toast");
@@ -208,8 +278,17 @@
       setTimeout(() => { t.style.display = "none"; }, 2500);
     }
 
-    // Sekme geçişleri
-    const titles = { dashboard: "Genel Özet", customers: "Müşteriler", projects: "Projeler" };
+    function formatMoney(val) {
+      return new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(Number(val || 0));
+    }
+
+    const titles = {
+      dashboard: "Genel Özet",
+      customers: "Müşteriler",
+      projects: "Projeler",
+      quotes: "Teklifler"
+    };
+
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
@@ -223,35 +302,35 @@
 
     async function loadData() {
       const badge = document.getElementById("status-badge");
-      const { data: customers, error: cErr } = await supabase
-        .from("customers")
-        .select("*")
-        .order("created_at", { ascending: false });
+      const [custRes, projRes, quoteRes] = await Promise.all([
+        supabase.from("customers").select("*").order("created_at", { ascending: false }),
+        supabase.from("projects").select("*").order("created_at", { ascending: false }),
+        supabase.from("quotes").select("*").order("created_at", { ascending: false })
+      ]);
 
-      const { data: projects, error: pErr } = await supabase
-        .from("projects")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (cErr || pErr) {
+      const err = custRes.error || projRes.error || quoteRes.error;
+      if (err) {
         badge.textContent = "Bağlantı Hatası";
         badge.classList.add("error");
-        showToast("Hata: " + (cErr || pErr).message);
+        showToast("Hata: " + err.message);
         return;
       }
 
       badge.textContent = "● Canlı Bağlı";
       badge.classList.remove("error");
 
-      allCustomers = customers || [];
-      allProjects = projects || [];
+      allCustomers = custRes.data || [];
+      allProjects = projRes.data || [];
+      allQuotes = quoteRes.data || [];
 
       const custMap = Object.fromEntries(allCustomers.map(c => [c.id, c.name]));
+      const projMap = Object.fromEntries(allProjects.map(p => [p.id, `${p.code} - ${p.title}`]));
 
-      // KPI Güncelleme
+      // KPI
       document.getElementById("kpi-customers").textContent = allCustomers.length;
       document.getElementById("kpi-projects").textContent = allProjects.length;
       document.getElementById("kpi-active").textContent = allProjects.filter(p => p.status === "active" || p.status === "lead").length;
+      document.getElementById("kpi-quotes").textContent = allQuotes.length;
 
       // Özet tablosu
       document.getElementById("dash-projects-body").innerHTML = allProjects.slice(0, 5).map(p => `
@@ -263,7 +342,7 @@
         </tr>
       `).join("") || `<tr><td colspan="4">Henüz proje yok.</td></tr>`;
 
-      // Müşteriler tablosu & proje formu select
+      // Müşteriler
       document.getElementById("customers-body").innerHTML = allCustomers.map(c => `
         <tr>
           <td><strong>${c.name}</strong></td>
@@ -272,18 +351,18 @@
         </tr>
       `).join("") || `<tr><td colspan="3">Henüz müşteri yok.</td></tr>`;
 
-      document.getElementById("proj-customer").innerHTML = allCustomers.map(c =>
-        `<option value="${c.id}">${c.name}</option>`
-      ).join("");
+      const custOptions = allCustomers.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+      document.getElementById("proj-customer").innerHTML = custOptions;
+      document.getElementById("quote-customer").innerHTML = custOptions;
 
-      // Projeler tablosu
+      // Projeler
       document.getElementById("projects-body").innerHTML = allProjects.map(p => `
         <tr>
           <td><strong>${p.code}</strong></td>
           <td>${p.title}</td>
           <td>${custMap[p.customer_id] || "-"}</td>
           <td>
-            <select onchange="window.updateStatus('${p.id}', this.value)" style="width:auto; padding:6px;">
+            <select onchange="window.updateProjectStatus('${p.id}', this.value)" style="width:auto; padding:6px;">
               <option value="lead" ${p.status === 'lead' ? 'selected' : ''}>lead</option>
               <option value="offer" ${p.status === 'offer' ? 'selected' : ''}>offer</option>
               <option value="active" ${p.status === 'active' ? 'selected' : ''}>active</option>
@@ -292,20 +371,42 @@
           </td>
         </tr>
       `).join("") || `<tr><td colspan="4">Henüz proje yok.</td></tr>`;
+
+      document.getElementById("quote-project").innerHTML =
+        `<option value="">Seçilmedi</option>` +
+        allProjects.map(p => `<option value="${p.id}">${p.code} — ${p.title}</option>`).join("");
+
+      // Teklifler
+      document.getElementById("quotes-body").innerHTML = allQuotes.map(q => `
+        <tr>
+          <td><strong>${q.quote_no || "-"}</strong></td>
+          <td>${q.title || "-"}</td>
+          <td>${custMap[q.customer_id] || "-"}${q.project_id ? `<br><small style="color:#64748b">${projMap[q.project_id] || ""}</small>` : ""}</td>
+          <td><strong>${formatMoney(q.total)}</strong></td>
+          <td>
+            <select onchange="window.updateQuoteStatus('${q.id}', this.value)" style="width:auto; padding:6px;">
+              <option value="draft" ${q.status === 'draft' ? 'selected' : ''}>draft</option>
+              <option value="sent" ${q.status === 'sent' ? 'selected' : ''}>sent</option>
+              <option value="approved" ${q.status === 'approved' ? 'selected' : ''}>approved</option>
+              <option value="rejected" ${q.status === 'rejected' ? 'selected' : ''}>rejected</option>
+            </select>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="5">Henüz teklif yok.</td></tr>`;
     }
 
-    // Durum güncelleme
-    window.updateStatus = async (id, status) => {
+    window.updateProjectStatus = async (id, status) => {
       const { error } = await supabase.from("projects").update({ status }).eq("id", id);
-      if (error) {
-        showToast("Güncelleme hatası: " + error.message);
-      } else {
-        showToast("Proje durumu güncellendi.");
-        loadData();
-      }
+      if (error) showToast("Güncelleme hatası: " + error.message);
+      else { showToast("Proje durumu güncellendi."); loadData(); }
     };
 
-    // Müşteri ekleme
+    window.updateQuoteStatus = async (id, status) => {
+      const { error } = await supabase.from("quotes").update({ status }).eq("id", id);
+      if (error) showToast("Güncelleme hatası: " + error.message);
+      else { showToast("Teklif durumu güncellendi."); loadData(); }
+    };
+
     document.getElementById("customer-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = document.getElementById("cust-name").value.trim();
@@ -313,16 +414,10 @@
       const phone = document.getElementById("cust-phone").value.trim() || null;
 
       const { error } = await supabase.from("customers").insert([{ name, segment, phone }]);
-      if (error) {
-        showToast("Hata: " + error.message);
-      } else {
-        e.target.reset();
-        showToast("Müşteri eklendi.");
-        loadData();
-      }
+      if (error) showToast("Hata: " + error.message);
+      else { e.target.reset(); showToast("Müşteri eklendi."); loadData(); }
     });
 
-    // Proje ekleme
     document.getElementById("project-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const code = document.getElementById("proj-code").value.trim();
@@ -331,11 +426,29 @@
       const status = document.getElementById("proj-status").value;
 
       const { error } = await supabase.from("projects").insert([{ code, title, customer_id, status }]);
-      if (error) {
-        showToast("Hata: " + error.message);
-      } else {
+      if (error) showToast("Hata: " + error.message);
+      else { e.target.reset(); showToast("Proje eklendi."); loadData(); }
+    });
+
+    document.getElementById("quote-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const quote_no = document.getElementById("quote-no").value.trim();
+      const title = document.getElementById("quote-title").value.trim();
+      const customer_id = document.getElementById("quote-customer").value;
+      const project_id = document.getElementById("quote-project").value || null;
+      const subtotal = Number(document.getElementById("quote-subtotal").value || 0);
+      const vat_rate = Number(document.getElementById("quote-vat").value || 0);
+      const total = subtotal + (subtotal * vat_rate) / 100;
+      const status = document.getElementById("quote-status").value;
+
+      const { error } = await supabase.from("quotes").insert([{
+        quote_no, title, customer_id, project_id, subtotal, vat_rate, total, currency: "TRY", status
+      }]);
+      if (error) showToast("Teklif hatası: " + error.message);
+      else {
         e.target.reset();
-        showToast("Proje eklendi.");
+        document.getElementById("quote-vat").value = 20;
+        showToast("Teklif kaydedildi.");
         loadData();
       }
     });
