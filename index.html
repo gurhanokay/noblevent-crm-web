@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NobleVent CRM — Yönetim Paneli</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --sidebar: #0f172a;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar { width: 240px; background: var(--sidebar); color: #fff; padding: 24px 16px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+    .brand { font-size: 20px; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 24px; padding: 0 12px; display: flex; align-items: center; gap: 8px; }
+    .brand span { color: #38bdf8; }
+    .nav-btn { background: transparent; border: none; color: #cbd5e1; text-align: left; padding: 11px 14px; border-radius: 8px; font-size: 14px; cursor: pointer; transition: 0.15s; }
+    .nav-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-btn.active { background: var(--primary); color: #fff; font-weight: 600; }
+    .sidebar-footer { margin-top: auto; font-size: 12px; color: #64748b; padding: 0 12px; }
+
+    /* Main Content */
+    .main { flex: 1; padding: 28px 32px; overflow-y: auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    .header h1 { font-size: 24px; font-weight: 700; }
+    .status-badge { font-size: 12px; padding: 6px 12px; border-radius: 999px; background: #dcfce7; color: var(--success); font-weight: 600; }
+    .status-badge.error { background: #fee2e2; color: var(--danger); }
+
+    /* KPI Cards */
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .kpi .label { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+    .kpi .value { font-size: 28px; font-weight: 700; }
+
+    /* Card & Forms */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+    .card h2 { font-size: 16px; font-weight: 600; margin-bottom: 14px; }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
+    input, select { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; outline: none; background: #fff; }
+    input:focus, select:focus { border-color: var(--primary); }
+    .btn { background: var(--primary); color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.15s; white-space: nowrap; }
+    .btn:hover { background: var(--primary-hover); }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); font-size: 14px; }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); background: #f8fafc; }
+    .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #e0f2fe; color: #0369a1; }
+    .pill.active { background: #dcfce7; color: #15803d; }
+    .pill.completed { background: #f1f5f9; color: #475569; }
+    .pill.offer { background: #fef3c7; color: #b45309; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+    #toast { position: fixed; bottom: 24px; right: 24px; background: var(--sidebar); color: #fff; padding: 12px 18px; border-radius: 8px; font-size: 14px; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
+  </style>
+</head>
+<body>
+
+  <!-- Sol Menü -->
+  <aside class="sidebar">
+    <div class="brand">NOBLE<span>VENT</span> CRM</div>
+    <button class="nav-btn active" data-tab="dashboard">📊 Genel Özet</button>
+    <button class="nav-btn" data-tab="customers">🏢 Müşteriler</button>
+    <button class="nav-btn" data-tab="projects">🏗️ Projeler</button>
+    <div class="sidebar-footer">Supabase Canlı Bağlantı</div>
+  </aside>
+
+  <!-- Ana Ekran -->
+  <main class="main">
+    <div class="header">
+      <h1 id="page-title">Genel Özet</h1>
+      <div id="status-badge" class="status-badge">Bağlanıyor...</div>
+    </div>
+
+    <!-- 1. Özet Sekmesi -->
+    <section id="dashboard" class="section active">
+      <div class="grid-3">
+        <div class="kpi">
+          <div class="label">Toplam Müşteri</div>
+          <div class="value" id="kpi-customers">0</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Toplam Proje</div>
+          <div class="value" id="kpi-projects">0</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Aktif / Aday (Lead) Proje</div>
+          <div class="value" id="kpi-active">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Son Projeler</h2>
+        <table>
+          <thead><tr><th>Kod</th><th>Proje Adı</th><th>Müşteri</th><th>Durum</th></tr></thead>
+          <tbody id="dash-projects-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2. Müşteriler Sekmesi -->
+    <section id="customers" class="section">
+      <div class="card">
+        <h2>+ Yeni Müşteri Ekle</h2>
+        <form id="customer-form" class="form-row">
+          <div>
+            <label>Firma / Müşteri Adı *</label>
+            <input type="text" id="cust-name" placeholder="Örn: Armemekanik" required />
+          </div>
+          <div>
+            <label>Segment</label>
+            <select id="cust-segment">
+              <option value="contractor">Müteahhit / Taahhüt (contractor)</option>
+              <option value="corporate">Kurumsal (corporate)</option>
+              <option value="retail">Bireysel / Perakende (retail)</option>
+            </select>
+          </div>
+          <div>
+            <label>Telefon</label>
+            <input type="text" id="cust-phone" placeholder="05XX XXX XX XX" />
+          </div>
+          <div>
+            <button type="submit" class="btn">Kaydet</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Müşteri Listesi</h2>
+        <table>
+          <thead><tr><th>Müşteri Adı</th><th>Segment</th><th>Telefon</th></tr></thead>
+          <tbody id="customers-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. Projeler Sekmesi -->
+    <section id="projects" class="section">
+      <div class="card">
+        <h2>+ Yeni Proje Ekle</h2>
+        <form id="project-form" class="form-row">
+          <div>
+            <label>Proje Kodu *</label>
+            <input type="text" id="proj-code" placeholder="NV-2026-002" required />
+          </div>
+          <div>
+            <label>Proje Başlığı *</label>
+            <input type="text" id="proj-title" placeholder="Örn: Akasya AVM Havalandırma" required />
+          </div>
+          <div>
+            <label>Müşteri *</label>
+            <select id="proj-customer" required></select>
+          </div>
+          <div>
+            <label>Durum</label>
+            <select id="proj-status">
+              <option value="lead">Aday (lead)</option>
+              <option value="offer">Teklif (offer)</option>
+              <option value="active">Devam Ediyor (active)</option>
+              <option value="completed">Tamamlandı (completed)</option>
+            </select>
+          </div>
+          <div>
+            <button type="submit" class="btn">Kaydet</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Proje Listesi</h2>
+        <table>
+          <thead><tr><th>Kod</th><th>Proje Adı</th><th>Müşteri</th><th>Durum Güncelle</th></tr></thead>
+          <tbody id="projects-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+    const SUPABASE_URL = "https://sxanbopleoyroyabsiby.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_2Z0aeszn1_GkJOqiJU0tTw_GNasMR_9";
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let allCustomers = [];
+    let allProjects = [];
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 2500);
+    }
+
+    // Sekme geçişleri
+    const titles = { dashboard: "Genel Özet", customers: "Müşteriler", projects: "Projeler" };
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        document.getElementById(tab).classList.add("active");
+        document.getElementById("page-title").textContent = titles[tab];
+      });
+    });
+
+    async function loadData() {
+      const badge = document.getElementById("status-badge");
+      const { data: customers, error: cErr } = await supabase
+        .from("customers")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      const { data: projects, error: pErr } = await supabase
+        .from("projects")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (cErr || pErr) {
+        badge.textContent = "Bağlantı Hatası";
+        badge.classList.add("error");
+        showToast("Hata: " + (cErr || pErr).message);
+        return;
+      }
+
+      badge.textContent = "● Canlı Bağlı";
+      badge.classList.remove("error");
+
+      allCustomers = customers || [];
+      allProjects = projects || [];
+
+      const custMap = Object.fromEntries(allCustomers.map(c => [c.id, c.name]));
+
+      // KPI Güncelleme
+      document.getElementById("kpi-customers").textContent = allCustomers.length;
+      document.getElementById("kpi-projects").textContent = allProjects.length;
+      document.getElementById("kpi-active").textContent = allProjects.filter(p => p.status === "active" || p.status === "lead").length;
+
+      // Özet tablosu
+      document.getElementById("dash-projects-body").innerHTML = allProjects.slice(0, 5).map(p => `
+        <tr>
+          <td><strong>${p.code}</strong></td>
+          <td>${p.title}</td>
+          <td>${custMap[p.customer_id] || "-"}</td>
+          <td><span class="pill ${p.status}">${p.status}</span></td>
+        </tr>
+      `).join("") || `<tr><td colspan="4">Henüz proje yok.</td></tr>`;
+
+      // Müşteriler tablosu & proje formu select
+      document.getElementById("customers-body").innerHTML = allCustomers.map(c => `
+        <tr>
+          <td><strong>${c.name}</strong></td>
+          <td>${c.segment}</td>
+          <td>${c.phone || "-"}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="3">Henüz müşteri yok.</td></tr>`;
+
+      document.getElementById("proj-customer").innerHTML = allCustomers.map(c =>
+        `<option value="${c.id}">${c.name}</option>`
+      ).join("");
+
+      // Projeler tablosu
+      document.getElementById("projects-body").innerHTML = allProjects.map(p => `
+        <tr>
+          <td><strong>${p.code}</strong></td>
+          <td>${p.title}</td>
+          <td>${custMap[p.customer_id] || "-"}</td>
+          <td>
+            <select onchange="window.updateStatus('${p.id}', this.value)" style="width:auto; padding:6px;">
+              <option value="lead" ${p.status === 'lead' ? 'selected' : ''}>lead</option>
+              <option value="offer" ${p.status === 'offer' ? 'selected' : ''}>offer</option>
+              <option value="active" ${p.status === 'active' ? 'selected' : ''}>active</option>
+              <option value="completed" ${p.status === 'completed' ? 'selected' : ''}>completed</option>
+            </select>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="4">Henüz proje yok.</td></tr>`;
+    }
+
+    // Durum güncelleme
+    window.updateStatus = async (id, status) => {
+      const { error } = await supabase.from("projects").update({ status }).eq("id", id);
+      if (error) {
+        showToast("Güncelleme hatası: " + error.message);
+      } else {
+        showToast("Proje durumu güncellendi.");
+        loadData();
+      }
+    };
+
+    // Müşteri ekleme
+    document.getElementById("customer-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("cust-name").value.trim();
+      const segment = document.getElementById("cust-segment").value;
+      const phone = document.getElementById("cust-phone").value.trim() || null;
+
+      const { error } = await supabase.from("customers").insert([{ name, segment, phone }]);
+      if (error) {
+        showToast("Hata: " + error.message);
+      } else {
+        e.target.reset();
+        showToast("Müşteri eklendi.");
+        loadData();
+      }
+    });
+
+    // Proje ekleme
+    document.getElementById("project-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const code = document.getElementById("proj-code").value.trim();
+      const title = document.getElementById("proj-title").value.trim();
+      const customer_id = document.getElementById("proj-customer").value;
+      const status = document.getElementById("proj-status").value;
+
+      const { error } = await supabase.from("projects").insert([{ code, title, customer_id, status }]);
+      if (error) {
+        showToast("Hata: " + error.message);
+      } else {
+        e.target.reset();
+        showToast("Proje eklendi.");
+        loadData();
+      }
+    });
+
+    loadData();
+  </script>
+</body>
+</html>
