@@ -48,7 +48,7 @@
     .pill.rejected { background: #fee2e2; color: #b91c1c; }
     .section { display: none; }
     .section.active { display: block; }
-    #toast { position: fixed; bottom: 24px; right: 24px; background: var(--sidebar); color: #fff; padding: 12px 18px; border-radius: 8px; font-size: 14px; display: none; z-index: 2000; }
+    #toast { position: fixed; bottom: 24px; right: 24px; background: var(--sidebar); color: #fff; padding: 12px 18px; border-radius: 8px; font-size: 14px; display: none; z-index: 2000; max-width: 480px; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: none; align-items: flex-start; justify-content: center; padding: 24px; overflow-y: auto; z-index: 1500; }
     .modal-backdrop.open { display: flex; }
     .modal-shell { width: 100%; max-width: 860px; background: #fff; border-radius: 12px; overflow: hidden; }
@@ -65,6 +65,7 @@
       .item-form { grid-template-columns: 1fr 1fr; }
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -219,13 +220,12 @@
 
   <div id="toast"></div>
 
-  <script type="module">
-    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+  <script>
     const SUPABASE_URL = "https://sxanbopleoyroyabsiby.supabase.co";
     const SUPABASE_KEY = "sb_publishable_2Z0aeszn1_GkJOqiJU0tTw_GNasMR_9";
-    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let allCustomers = [], allProjects = [], allQuotes = [], activeQuote = null, activeItems = [];
+    let supabaseClient = null;
 
     const fmt = (n) => new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(Number(n || 0));
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
@@ -234,8 +234,14 @@
     function showToast(msg) {
       const t = document.getElementById("toast");
       t.textContent = msg; t.style.display = "block";
-      setTimeout(() => { t.style.display = "none"; }, 2500);
+      setTimeout(() => { t.style.display = "none"; }, 4000);
     }
+
+    window.addEventListener("error", (e) => {
+      const badge = document.getElementById("status-badge");
+      if (badge) { badge.textContent = "JS Hatası"; badge.classList.add("error"); }
+      showToast("JS Hatası: " + (e.message || "Bilinmeyen hata"));
+    });
 
     const titles = { dashboard: "Genel Özet", customers: "Müşteriler", projects: "Projeler", quotes: "Teklifler" };
     document.querySelectorAll(".nav-btn").forEach(btn => {
@@ -249,70 +255,261 @@
       });
     });
 
+    function initClient() {
+      if (!window.supabase || !window.supabase.createClient) {
+        throw new Error("Supabase SDK yüklenemedi.");
+      }
+      if (!SUPABASE_KEY || SUPABASE_KEY.includes("BURAYA_")) {
+        throw new Error("SUPABASE_KEY girilmemiş.");
+      }
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    }
+
     async function loadData() {
       const badge = document.getElementById("status-badge");
-      const [cRes, pRes, qRes] = await Promise.all([
-        supabase.from("customers").select("*").order("created_at", { ascending: false }),
-        supabase.from("projects").select("*").order("created_at", { ascending: false }),
-        supabase.from("quotes").select("*").order("created_at", { ascending: false })
-      ]);
-      const err = cRes.error || pRes.error || qRes.error;
-      if (err) { badge.textContent = "Hata"; badge.classList.add("error"); showToast(err.message); return; }
-      badge.textContent = "● Canlı Bağlı"; badge.classList.remove("error");
+      try {
+        if (!supabaseClient) initClient();
+        const [cRes, pRes, qRes] = await Promise.all([
+          supabaseClient.from("customers").select("*").order("created_at", { ascending: false }),
+          supabaseClient.from("projects").select("*").order("created_at", { ascending: false }),
+          supabaseClient.from("quotes").select("*").order("created_at", { ascending: false })
+        ]);
+        const err = cRes.error || pRes.error || qRes.error;
+        if (err) { badge.textContent = "Hata"; badge.classList.add("error"); showToast(err.message); return; }
+        badge.textContent = "● Canlı Bağlı"; badge.classList.remove("error");
 
-      allCustomers = cRes.data || []; allProjects = pRes.data || []; allQuotes = qRes.data || [];
-      const cMap = Object.fromEntries(allCustomers.map(c => [c.id, c.name]));
-      const pMap = Object.fromEntries(allProjects.map(p => [p.id, `${p.code} - ${p.title}`]));
+        allCustomers = cRes.data || []; allProjects = pRes.data || []; allQuotes = qRes.data || [];
+        const cMap = Object.fromEntries(allCustomers.map(c => [c.id, c.name]));
+        const pMap = Object.fromEntries(allProjects.map(p => [p.id, `${p.code} - ${p.title}`]));
 
-      document.getElementById("kpi-customers").textContent = allCustomers.length;
-      document.getElementById("kpi-projects").textContent = allProjects.length;
-      document.getElementById("kpi-active").textContent = allProjects.filter(p => p.status === "active" || p.status === "lead").length;
-      document.getElementById("kpi-quotes").textContent = allQuotes.length;
+        document.getElementById("kpi-customers").textContent = allCustomers.length;
+        document.getElementById("kpi-projects").textContent = allProjects.length;
+        document.getElementById("kpi-active").textContent = allProjects.filter(p => p.status === "active" || p.status === "lead").length;
+        document.getElementById("kpi-quotes").textContent = allQuotes.length;
 
-      document.getElementById("dash-projects-body").innerHTML = allProjects.slice(0, 5).map(p =>
-        `<tr><td><strong>${esc(p.code)}</strong></td><td>${esc(p.title)}</td><td>${esc(cMap[p.customer_id] || "-")}</td><td><span class="pill ${esc(p.status)}">${esc(p.status)}</span></td></tr>`
-      ).join("") || `<tr><td colspan="4">Kayıt yok.</td></tr>`;
+        document.getElementById("dash-projects-body").innerHTML = allProjects.slice(0, 5).map(p =>
+          `<tr><td><strong>${esc(p.code)}</strong></td><td>${esc(p.title)}</td><td>${esc(cMap[p.customer_id] || "-")}</td><td><span class="pill ${esc(p.status)}">${esc(p.status)}</span></td></tr>`
+        ).join("") || `<tr><td colspan="4">Kayıt yok.</td></tr>`;
 
-      document.getElementById("customers-body").innerHTML = allCustomers.map(c =>
-        `<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.segment)}</td><td>${esc(c.phone || "-")}</td></tr>`
-      ).join("") || `<tr><td colspan="3">Kayıt yok.</td></tr>`;
+        document.getElementById("customers-body").innerHTML = allCustomers.map(c =>
+          `<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.segment)}</td><td>${esc(c.phone || "-")}</td></tr>`
+        ).join("") || `<tr><td colspan="3">Kayıt yok.</td></tr>`;
 
-      const cOpts = allCustomers.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
-      document.getElementById("proj-customer").innerHTML = cOpts;
-      document.getElementById("quote-customer").innerHTML = cOpts;
+        const cOpts = allCustomers.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+        document.getElementById("proj-customer").innerHTML = cOpts;
+        document.getElementById("quote-customer").innerHTML = cOpts;
 
-      document.getElementById("projects-body").innerHTML = allProjects.map(p =>
-        `<tr><td><strong>${esc(p.code)}</strong></td><td>${esc(p.title)}</td><td>${esc(cMap[p.customer_id] || "-")}</td><td><span class="pill ${esc(p.status)}">${esc(p.status)}</span></td></tr>`
-      ).join("") || `<tr><td colspan="4">Kayıt yok.</td></tr>`;
+        document.getElementById("projects-body").innerHTML = allProjects.map(p =>
+          `<tr><td><strong>${esc(p.code)}</strong></td><td>${esc(p.title)}</td><td>${esc(cMap[p.customer_id] || "-")}</td><td><span class="pill ${esc(p.status)}">${esc(p.status)}</span></td></tr>`
+        ).join("") || `<tr><td colspan="4">Kayıt yok.</td></tr>`;
 
-      document.getElementById("quote-project").innerHTML = `<option value="">Seçilmedi</option>` +
-        allProjects.map(p => `<option value="${p.id}">${esc(p.code)} — ${esc(p.title)}</option>`).join("");
+        document.getElementById("quote-project").innerHTML = `<option value="">Seçilmedi</option>` +
+          allProjects.map(p => `<option value="${p.id}">${esc(p.code)} — ${esc(p.title)}</option>`).join("");
 
-      document.getElementById("quotes-body").innerHTML = allQuotes.map(q => `
-        <tr>
-          <td><strong>${esc(q.quote_no)}</strong>${q.revision_no ? ` <small>rev ${q.revision_no}</small>` : ""}</td>
-          <td>${esc(q.title)}</td>
-          <td>${esc(cMap[q.customer_id] || "-")}${q.project_id ? `<br><small style="color:#64748b">${esc(pMap[q.project_id] || "")}</small>` : ""}</td>
-          <td><strong>${fmt(q.total)}</strong></td>
-          <td>
-            <select onchange="window.updateQuoteStatus('${q.id}', this.value)" style="width:auto;padding:6px;">
-              ${["draft","sent","approved","rejected"].map(s => `<option value="${s}" ${q.status===s?"selected":""}>${s}</option>`).join("")}
-            </select>
-          </td>
-          <td class="actions-cell">
-            <button class="btn-sm" onclick="window.openQuoteDetail('${q.id}')">Detay</button>
-            <button class="btn-sm" onclick="window.openQuoteDetail('${q.id}', true)">PDF</button>
-            <button class="btn-sm btn-danger" onclick="window.deleteQuote('${q.id}')">Sil</button>
-          </td>
-        </tr>
-      `).join("") || `<tr><td colspan="6">Kayıt yok.</td></tr>`;
+        document.getElementById("quotes-body").innerHTML = allQuotes.map(q => `
+          <tr>
+            <td><strong>${esc(q.quote_no)}</strong>${q.revision_no ? ` <small>rev ${q.revision_no}</small>` : ""}</td>
+            <td>${esc(q.title)}</td>
+            <td>${esc(cMap[q.customer_id] || "-")}${q.project_id ? `<br><small style="color:#64748b">${esc(pMap[q.project_id] || "")}</small>` : ""}</td>
+            <td><strong>${fmt(q.total)}</strong></td>
+            <td>
+              <select onchange="window.updateQuoteStatus('${q.id}', this.value)" style="width:auto;padding:6px;">
+                ${["draft","sent","approved","rejected"].map(s => `<option value="${s}" ${q.status===s?"selected":""}>${s}</option>`).join("")}
+              </select>
+            </td>
+            <td class="actions-cell">
+              <button class="btn-sm" onclick="window.openQuoteDetail('${q.id}')">Detay</button>
+              <button class="btn-sm" onclick="window.openQuoteDetail('${q.id}', true)">PDF</button>
+              <button class="btn-sm btn-danger" onclick="window.deleteQuote('${q.id}')">Sil</button>
+            </td>
+          </tr>
+        `).join("") || `<tr><td colspan="6">Kayıt yok.</td></tr>`;
+      } catch (err) {
+        badge.textContent = "Bağlantı Hatası"; badge.classList.add("error");
+        showToast(err.message || "Yükleme hatası");
+      }
     }
 
     window.updateQuoteStatus = async (id, status) => {
-      const { error } = await supabase.from("quotes").update({ status }).eq("id", id);
+      const { error } = await supabaseClient.from("quotes").update({ status }).eq("id", id);
       if (error) showToast(error.message); else { showToast("Durum güncellendi."); loadData(); }
     };
 
     window.deleteQuote = async (id) => {
       if (!confirm("Teklif silinsin mi?")) return;
-      const { error } = await supabase.from("quotes").delete().eq("id",
+      const { error } = await supabaseClient.from("quotes").delete().eq("id", id);
+      if (error) showToast(error.message); else { showToast("Teklif silindi."); loadData(); }
+    };
+
+    window.openQuoteDetail = async (id, autoPrint = false) => {
+      activeQuote = allQuotes.find(q => q.id === id);
+      if (!activeQuote) return;
+      const cust = allCustomers.find(c => c.id === activeQuote.customer_id);
+      const proj = allProjects.find(p => p.id === activeQuote.project_id);
+
+      document.getElementById("detail-title").textContent = `Teklif: ${activeQuote.quote_no}`;
+      document.getElementById("detail-meta").innerHTML =
+        `<strong>Konu:</strong> ${esc(activeQuote.title)} | <strong>Müşteri:</strong> ${esc(cust?.name || "-")}` +
+        (proj ? ` | <strong>Proje:</strong> ${esc(proj.code)} - ${esc(proj.title)}` : "");
+
+      const { data, error } = await supabaseClient.from("quote_items").select("*").eq("quote_id", id).order("id", { ascending: true });
+      if (error) { showToast(error.message); return; }
+      activeItems = data || [];
+      renderDetailItems();
+      document.getElementById("detail-modal").classList.add("open");
+      if (autoPrint) setTimeout(() => window.printQuote(), 200);
+    };
+
+    function renderDetailItems() {
+      const vatRate = Number(activeQuote?.vat_rate ?? 20);
+      const itemsSub = activeItems.reduce((s, i) => s + getLineTotal(i), 0);
+      const sub = activeItems.length ? itemsSub : Number(activeQuote?.subtotal || 0);
+      const vat = (sub * vatRate) / 100;
+      const total = sub + vat;
+
+      document.getElementById("detail-items-body").innerHTML = activeItems.map(i => `
+        <tr>
+          <td>${esc(i.description)}</td>
+          <td>${i.qty} ${esc(i.unit || "")}</td>
+          <td>${fmt(i.unit_price)}</td>
+          <td><strong>${fmt(getLineTotal(i))}</strong></td>
+          <td><button class="btn-sm btn-danger" onclick="window.deleteItem('${i.id}')">Sil</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="5">Kalem yok (teklif ana tutarı baz alınıyor).</td></tr>`;
+
+      document.getElementById("sum-sub").textContent = fmt(sub);
+      document.getElementById("sum-vat-rate").textContent = vatRate;
+      document.getElementById("sum-vat").textContent = fmt(vat);
+      document.getElementById("sum-total").textContent = fmt(total);
+    }
+
+    window.deleteItem = async (itemId) => {
+      const { error } = await supabaseClient.from("quote_items").delete().eq("id", itemId);
+      if (error) { showToast(error.message); return; }
+      activeItems = activeItems.filter(i => i.id !== itemId);
+      await syncQuoteTotals();
+      renderDetailItems();
+    };
+
+    async function syncQuoteTotals() {
+      if (!activeQuote) return;
+      const vatRate = Number(activeQuote.vat_rate ?? 20);
+      const sub = activeItems.reduce((s, i) => s + getLineTotal(i), 0);
+      const total = sub + (sub * vatRate) / 100;
+      await supabaseClient.from("quotes").update({ subtotal: sub, total }).eq("id", activeQuote.id);
+      activeQuote.subtotal = sub; activeQuote.total = total;
+      loadData();
+    }
+
+    document.getElementById("item-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!activeQuote) return;
+      const description = document.getElementById("item-desc").value.trim();
+      const qty = Number(document.getElementById("item-qty").value || 1);
+      const unit = document.getElementById("item-unit").value.trim() || "Adet";
+      const unit_price = Number(document.getElementById("item-price").value || 0);
+
+      const { data, error } = await supabaseClient.from("quote_items")
+        .insert([{ quote_id: activeQuote.id, description, qty, unit, unit_price }])
+        .select().single();
+      if (error) { showToast(error.message); return; }
+      activeItems.push(data);
+      e.target.reset(); document.getElementById("item-qty").value = 1; document.getElementById("item-unit").value = "Adet";
+      await syncQuoteTotals();
+      renderDetailItems();
+      showToast("Kalem eklendi.");
+    });
+
+    window.closeDetailModal = () => document.getElementById("detail-modal").classList.remove("open");
+
+    window.printQuote = () => {
+      if (!activeQuote) return;
+      const cust = allCustomers.find(c => c.id === activeQuote.customer_id);
+      const proj = allProjects.find(p => p.id === activeQuote.project_id);
+      const vatRate = Number(activeQuote.vat_rate ?? 20);
+      const sub = activeItems.length ? activeItems.reduce((s, i) => s + getLineTotal(i), 0) : Number(activeQuote.subtotal || 0);
+      const vat = (sub * vatRate) / 100;
+      const total = sub + vat;
+      const rowsHtml = activeItems.length
+        ? activeItems.map((i, idx) => `<tr><td>${idx+1}</td><td>${esc(i.description)}</td><td>${i.qty} ${esc(i.unit||"")}</td><td style="text-align:right">${fmt(i.unit_price)}</td><td style="text-align:right">${fmt(getLineTotal(i))}</td></tr>`).join("")
+        : `<tr><td>1</td><td>${esc(activeQuote.title)}</td><td>1</td><td style="text-align:right">${fmt(sub)}</td><td style="text-align:right">${fmt(sub)}</td></tr>`;
+
+      const win = window.open("", "_blank", "width=900,height=720");
+      if (!win) { showToast("Pop-up engelleyiciyi kapatıp tekrar deneyin."); return; }
+      win.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${esc(activeQuote.quote_no)}</title>
+        <style>
+          body{font-family:Arial,sans-serif;padding:32px;color:#0f172a}
+          .top{display:flex;justify-content:space-between;border-bottom:3px solid #0f172a;padding-bottom:14px;margin-bottom:20px}
+          .meta{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;font-size:13px}
+          .box{border:1px solid #cbd5e1;padding:12px;border-radius:6px}
+          table{width:100%;border-collapse:collapse;margin-bottom:18px;font-size:13px}
+          th,td{border:1px solid #cbd5e1;padding:8px 10px;text-align:left}
+          th{background:#0f172a;color:#fff}
+          .tot{width:280px;margin-left:auto}.tot td{border:none;border-bottom:1px solid #e2e8f0}
+          .grand td{background:#0f172a;color:#fff;font-weight:700}
+        </style></head><body>
+        <div class="top">
+          <div><h2 style="margin:0">NOBLEVENT</h2><div style="font-size:12px;color:#475569">+90 542 348 27 28 | info@noblevent.com.tr</div></div>
+          <div style="text-align:right;font-size:13px"><strong>FİYAT TEKLİFİ</strong><br>No: ${esc(activeQuote.quote_no)}<br>Tarih: ${new Date().toLocaleDateString("tr-TR")}</div>
+        </div>
+        <div class="meta">
+          <div class="box"><strong>Müşteri:</strong> ${esc(cust?.name || "-")}</div>
+          <div class="box"><strong>Konu:</strong> ${esc(activeQuote.title)}${proj ? `<br><strong>Proje:</strong> ${esc(proj.code)} - ${esc(proj.title)}` : ""}</div>
+        </div>
+        <table><thead><tr><th>#</th><th>Açıklama</th><th>Miktar</th><th style="text-align:right">Birim</th><th style="text-align:right">Tutar</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+        <table class="tot">
+          <tr><td>Ara Toplam</td><td style="text-align:right">${fmt(sub)}</td></tr>
+          <tr><td>KDV (%${vatRate})</td><td style="text-align:right">${fmt(vat)}</td></tr>
+          <tr class="grand"><td>Genel Toplam</td><td style="text-align:right">${fmt(total)}</td></tr>
+        </table>
+      </body></html>`);
+      win.document.close(); win.focus();
+      setTimeout(() => win.print(), 250);
+    };
+
+    document.getElementById("customer-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { error } = await supabaseClient.from("customers").insert([{
+        name: document.getElementById("cust-name").value.trim(),
+        segment: document.getElementById("cust-segment").value,
+        phone: document.getElementById("cust-phone").value.trim() || null
+      }]);
+      if (error) showToast(error.message); else { e.target.reset(); showToast("Müşteri eklendi."); loadData(); }
+    });
+
+    document.getElementById("project-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { error } = await supabaseClient.from("projects").insert([{
+        code: document.getElementById("proj-code").value.trim(),
+        title: document.getElementById("proj-title").value.trim(),
+        customer_id: document.getElementById("proj-customer").value,
+        status: document.getElementById("proj-status").value
+      }]);
+      if (error) showToast(error.message); else { e.target.reset(); showToast("Proje eklendi."); loadData(); }
+    });
+
+    document.getElementById("quote-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const quote_no = document.getElementById("quote-no").value.trim();
+      const title = document.getElementById("quote-title").value.trim();
+      const customer_id = document.getElementById("quote-customer").value;
+      const project_id = document.getElementById("quote-project").value || null;
+      const subtotal = Number(document.getElementById("quote-subtotal").value || 0);
+      const vat_rate = Number(document.getElementById("quote-vat").value || 0);
+      const total = subtotal + (subtotal * vat_rate) / 100;
+      const status = document.getElementById("quote-status").value;
+
+      const sameRevs = allQuotes.filter(q => q.quote_no === quote_no).map(q => Number(q.revision_no || 0));
+      const revision_no = sameRevs.length ? Math.max(...sameRevs) + 1 : 0;
+
+      const { error } = await supabaseClient.from("quotes").insert([{
+        quote_no, revision_no, title, customer_id, project_id, subtotal, vat_rate, total, currency: "TRY", status
+      }]);
+      if (error) showToast(error.message);
+      else { e.target.reset(); document.getElementById("quote-vat").value = 20; showToast("Teklif kaydedildi."); loadData(); }
+    });
+
+    loadData();
+  </script>
+</body>
+</html>
