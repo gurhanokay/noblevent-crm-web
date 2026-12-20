@@ -7,14 +7,10 @@
   "theme_color": "#0b132b",
   "icons": [
     {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 72'%3E%3Cpath d='M32 3L58 13V34C58 51.5 46.8 63.8 32 69C17.2 63.8 6 51.5 6 34V13L32 3Z' fill='%230b132b' stroke='%23c59b27' stroke-width='3.5'/%3E%3Ccircle cx='32' cy='36' r='14' fill='%2313224a' stroke='%23e5c158' stroke-width='2'/%3E%3Ccircle cx='32' cy='36' r='4.2' fill='%23fff'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
