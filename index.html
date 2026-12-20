@@ -6,20 +6,24 @@
   <title>NobleVent CRM — Yönetim Paneli</title>
   <style>
     :root {
-      --bg: #f1f5f9; --surface: #ffffff; --sidebar: #0f172a;
-      --primary: #2563eb; --primary-hover: #1d4ed8; --text: #0f172a;
-      --muted: #64748b; --border: #e2e8f0; --success: #16a34a; --danger: #dc2626;
+      --bg: #f1f5f9; --surface: #ffffff; --sidebar: #0b132b;
+      --primary: #1d4ed8; --primary-hover: #1e40af; --gold: #c59b27;
+      --text: #0f172a; --muted: #64748b; --border: #e2e8f0;
+      --success: #16a34a; --danger: #dc2626;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
-    .sidebar { width: 240px; background: var(--sidebar); color: #fff; padding: 24px 16px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
-    .brand { font-size: 20px; font-weight: 700; margin-bottom: 24px; padding: 0 12px; }
-    .brand span { color: #38bdf8; }
+    .sidebar { width: 248px; background: var(--sidebar); color: #fff; padding: 22px 16px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; padding: 0 8px; }
+    .brand-text { font-size: 16px; font-weight: 800; letter-spacing: 0.6px; line-height: 1.15; }
+    .brand-text span { color: var(--gold); display: block; font-size: 10px; letter-spacing: 1.2px; font-weight: 600; }
     .nav-btn { background: transparent; border: none; color: #cbd5e1; text-align: left; padding: 11px 14px; border-radius: 8px; font-size: 14px; cursor: pointer; }
     .nav-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
     .nav-btn.active { background: var(--primary); color: #fff; font-weight: 600; }
-    .sidebar-footer { margin-top: auto; font-size: 12px; color: #64748b; padding: 0 12px; }
-    .main { flex: 1; padding: 28px 32px; overflow-y: auto; }
+    .sidebar-footer { margin-top: auto; font-size: 12px; color: #94a3b8; padding: 0 12px; line-height: 1.5; }
+    .main { flex: 1; padding: 28px 32px; overflow-y: auto; display: flex; flex-direction: column; }
+    .content-wrap { flex: 1; }
+    .page-footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
     .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
     .header h1 { font-size: 24px; font-weight: 700; }
     .status-badge { font-size: 12px; padding: 6px 12px; border-radius: 999px; background: #dcfce7; color: var(--success); font-weight: 600; }
@@ -32,10 +36,11 @@
     .card h2 { font-size: 16px; font-weight: 600; margin-bottom: 14px; }
     .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; align-items: end; margin-bottom: 16px; }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
-    input, select { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; }
+    input, select, textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; font-family: inherit; }
+    textarea { min-height: 70px; resize: vertical; }
     .btn { background: var(--primary); color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
     .btn:hover { background: var(--primary-hover); }
-    .btn-secondary { background: #0f172a; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn-secondary { background: var(--sidebar); color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
     .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 6px; border: 1px solid var(--border); background: #fff; color: var(--text); cursor: pointer; font-weight: 600; }
     .btn-sm:hover { border-color: var(--primary); color: var(--primary); }
     .btn-danger:hover { border-color: var(--danger); color: var(--danger); }
@@ -43,7 +48,8 @@
     .draft-items { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: #f8fafc; margin-bottom: 16px; }
     .draft-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .draft-row { display: grid; grid-template-columns: 3fr 90px 95px 130px 120px 64px; gap: 8px; margin-bottom: 8px; align-items: center; }
-    .draft-total-line { font-size: 13px; font-weight: 600; text-align: right; color: #0f172a; }
+    .draft-total-line { font-size: 13px; font-weight: 600; text-align: right; color: var(--text); }
+    .terms-grid { display: grid; grid-template-columns: 140px 1fr 1.3fr; gap: 12px; margin-bottom: 16px; }
     .totals-bar { display: flex; justify-content: flex-end; gap: 24px; flex-wrap: wrap; align-items: center; padding-top: 12px; border-top: 1px solid var(--border); font-size: 14px; }
     table { width: 100%; border-collapse: collapse; }
     th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); font-size: 14px; }
@@ -65,8 +71,7 @@
     .summary-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); }
     .summary-total { display: flex; justify-content: space-between; padding: 10px 0; font-size: 16px; font-weight: 700; }
     @media (max-width: 900px) {
-      .draft-row { grid-template-columns: 1fr 1fr; }
-      .item-form { grid-template-columns: 1fr 1fr; }
+      .draft-row, .item-form, .terms-grid { grid-template-columns: 1fr 1fr; }
     }
     @media (max-width: 820px) {
       body { flex-direction: column; }
@@ -78,138 +83,163 @@
 </head>
 <body>
   <aside class="sidebar">
-    <div class="brand">NOBLE<span>VENT</span> CRM</div>
+    <div class="brand">
+      <svg width="36" height="40" viewBox="0 0 64 72" fill="none" aria-label="NobleVent Logo">
+        <path d="M32 3L58 13V34C58 51.5 46.8 63.8 32 69C17.2 63.8 6 51.5 6 34V13L32 3Z" fill="#13224a" stroke="#c59b27" stroke-width="3.5"/>
+        <circle cx="32" cy="36" r="14" fill="#0b132b" stroke="#e5c158" stroke-width="2"/>
+        <path d="M32 23C36 23 38 28 34 34C30 34 28 29 32 23ZM45 36C45 40 40 42 34 38C34 34 39 32 45 36ZM32 49C28 49 26 44 30 38C34 38 36 43 32 49ZM19 36C19 32 24 30 30 34C30 38 25 40 19 36Z" fill="#e5c158"/>
+        <circle cx="32" cy="36" r="4.2" fill="#fff"/>
+      </svg>
+      <div class="brand-text">NOBLEVENT<span>KLİMA HAVALANDIRMA</span></div>
+    </div>
     <button class="nav-btn active" data-tab="dashboard">Genel Özet</button>
     <button class="nav-btn" data-tab="customers">Müşteriler</button>
     <button class="nav-btn" data-tab="projects">Projeler</button>
     <button class="nav-btn" data-tab="quotes">Teklifler</button>
-    <div class="sidebar-footer">crm.noblevent.com.tr</div>
+    <div class="sidebar-footer">crm.noblevent.com.tr<br>+90 542 348 27 28</div>
   </aside>
 
   <main class="main">
-    <div class="header">
-      <h1 id="page-title">Genel Özet</h1>
-      <div id="status-badge" class="status-badge">Bağlanıyor...</div>
-    </div>
+    <div class="content-wrap">
+      <div class="header">
+        <h1 id="page-title">Genel Özet</h1>
+        <div id="status-badge" class="status-badge">Bağlanıyor...</div>
+      </div>
 
-    <section id="dashboard" class="section active">
-      <div class="grid-4">
-        <div class="kpi"><div class="label">Toplam Müşteri</div><div class="value" id="kpi-customers">0</div></div>
-        <div class="kpi"><div class="label">Toplam Proje</div><div class="value" id="kpi-projects">0</div></div>
-        <div class="kpi"><div class="label">Aktif / Aday Proje</div><div class="value" id="kpi-active">0</div></div>
-        <div class="kpi"><div class="label">Toplam Teklif</div><div class="value" id="kpi-quotes">0</div></div>
-      </div>
-      <div class="card">
-        <h2>Son Projeler</h2>
-        <table>
-          <thead><tr><th>Kod</th><th>Proje Adı</th><th>Müşteri</th><th>Durum</th></tr></thead>
-          <tbody id="dash-projects-body"></tbody>
-        </table>
-      </div>
-    </section>
+      <section id="dashboard" class="section active">
+        <div class="grid-4">
+          <div class="kpi"><div class="label">Toplam Müşteri</div><div class="value" id="kpi-customers">0</div></div>
+          <div class="kpi"><div class="label">Toplam Proje</div><div class="value" id="kpi-projects">0</div></div>
+          <div class="kpi"><div class="label">Aktif / Aday Proje</div><div class="value" id="kpi-active">0</div></div>
+          <div class="kpi"><div class="label">Toplam Teklif</div><div class="value" id="kpi-quotes">0</div></div>
+        </div>
+        <div class="card">
+          <h2>Son Projeler</h2>
+          <table>
+            <thead><tr><th>Kod</th><th>Proje Adı</th><th>Müşteri</th><th>Durum</th></tr></thead>
+            <tbody id="dash-projects-body"></tbody>
+          </table>
+        </div>
+      </section>
 
-    <section id="customers" class="section">
-      <div class="card">
-        <h2>+ Yeni Müşteri Ekle</h2>
-        <form id="customer-form" class="form-row">
-          <div><label>Firma / Müşteri Adı *</label><input type="text" id="cust-name" required /></div>
-          <div>
-            <label>Segment</label>
-            <select id="cust-segment">
-              <option value="contractor">contractor</option>
-              <option value="corporate">corporate</option>
-              <option value="retail">retail</option>
-            </select>
-          </div>
-          <div><label>Telefon</label><input type="text" id="cust-phone" /></div>
-          <div><button type="submit" class="btn">Kaydet</button></div>
-        </form>
-      </div>
-      <div class="card">
-        <h2>Müşteri Listesi</h2>
-        <table>
-          <thead><tr><th>Müşteri Adı</th><th>Segment</th><th>Telefon</th></tr></thead>
-          <tbody id="customers-body"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="projects" class="section">
-      <div class="card">
-        <h2>+ Yeni Proje Ekle</h2>
-        <form id="project-form" class="form-row">
-          <div><label>Proje Kodu *</label><input type="text" id="proj-code" required /></div>
-          <div><label>Proje Başlığı *</label><input type="text" id="proj-title" required /></div>
-          <div><label>Müşteri *</label><select id="proj-customer" required></select></div>
-          <div>
-            <label>Durum</label>
-            <select id="proj-status">
-              <option value="lead">lead</option>
-              <option value="offer">offer</option>
-              <option value="active">active</option>
-              <option value="completed">completed</option>
-            </select>
-          </div>
-          <div><button type="submit" class="btn">Kaydet</button></div>
-        </form>
-      </div>
-      <div class="card">
-        <h2>Proje Listesi</h2>
-        <table>
-          <thead><tr><th>Kod</th><th>Proje Adı</th><th>Müşteri</th><th>Durum</th></tr></thead>
-          <tbody id="projects-body"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="quotes" class="section">
-      <div class="card">
-        <h2>+ Yeni Teklif Oluştur (Kalem Kalem)</h2>
-        <form id="quote-form">
-          <div class="form-row">
-            <div><label>Teklif No *</label><input type="text" id="quote-no" placeholder="TKL-2026-001" required /></div>
-            <div><label>Teklif Başlığı (İç Takip) *</label><input type="text" id="quote-title" placeholder="Örn: Zonguldak Yurt Mekanik Teklifi" required /></div>
-            <div><label>Müşteri *</label><select id="quote-customer" required></select></div>
-            <div><label>Proje</label><select id="quote-project"><option value="">Seçilmedi</option></select></div>
-            <div><label>KDV (%)</label><input type="number" step="1" id="quote-vat" value="20" /></div>
+      <section id="customers" class="section">
+        <div class="card">
+          <h2>+ Yeni Müşteri Ekle</h2>
+          <form id="customer-form" class="form-row">
+            <div><label>Firma / Müşteri Adı *</label><input type="text" id="cust-name" required /></div>
             <div>
-              <label>Durum</label>
-              <select id="quote-status">
-                <option value="draft">draft</option>
-                <option value="sent">sent</option>
-                <option value="approved">approved</option>
-                <option value="rejected">rejected</option>
+              <label>Segment</label>
+              <select id="cust-segment">
+                <option value="contractor">contractor</option>
+                <option value="corporate">corporate</option>
+                <option value="retail">retail</option>
               </select>
             </div>
-          </div>
+            <div><label>Telefon</label><input type="text" id="cust-phone" /></div>
+            <div><button type="submit" class="btn">Kaydet</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Müşteri Listesi</h2>
+          <table>
+            <thead><tr><th>Müşteri Adı</th><th>Segment</th><th>Telefon</th></tr></thead>
+            <tbody id="customers-body"></tbody>
+          </table>
+        </div>
+      </section>
 
-          <div class="draft-items">
-            <div class="draft-head">
-              <strong style="font-size:13px;">Teklif Kalemleri (Açıklama / Miktar / Birim / Fiyat)</strong>
-              <button type="button" class="btn-secondary" onclick="window.addDraftRow()">+ Kalem Satırı Ekle</button>
+      <section id="projects" class="section">
+        <div class="card">
+          <h2>+ Yeni Proje Ekle</h2>
+          <form id="project-form" class="form-row">
+            <div><label>Proje Kodu *</label><input type="text" id="proj-code" required /></div>
+            <div><label>Proje Başlığı *</label><input type="text" id="proj-title" required /></div>
+            <div><label>Müşteri *</label><select id="proj-customer" required></select></div>
+            <div>
+              <label>Durum</label>
+              <select id="proj-status">
+                <option value="lead">lead</option>
+                <option value="offer">offer</option>
+                <option value="active">active</option>
+                <option value="completed">completed</option>
+              </select>
             </div>
-            <div id="draft-rows"></div>
-          </div>
+            <div><button type="submit" class="btn">Kaydet</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Proje Listesi</h2>
+          <table>
+            <thead><tr><th>Kod</th><th>Proje Adı</th><th>Müşteri</th><th>Durum</th></tr></thead>
+            <tbody id="projects-body"></tbody>
+          </table>
+        </div>
+      </section>
 
-          <div class="totals-bar">
-            <div>Ara Toplam: <strong id="draft-sub">₺0,00</strong></div>
-            <div>KDV: <strong id="draft-vat">₺0,00</strong></div>
-            <div>Genel Toplam: <strong id="draft-total">₺0,00</strong></div>
-            <button type="submit" class="btn">Teklifi Kaydet</button>
-          </div>
-        </form>
-      </div>
+      <section id="quotes" class="section">
+        <div class="card">
+          <h2>+ Yeni Teklif Oluştur (Kalem Kalem)</h2>
+          <form id="quote-form">
+            <div class="form-row">
+              <div><label>Teklif No *</label><input type="text" id="quote-no" placeholder="TKL-2026-001" required /></div>
+              <div><label>Teklif Başlığı (İç Takip) *</label><input type="text" id="quote-title" placeholder="Örn: Zonguldak Yurt Mekanik Teklifi" required /></div>
+              <div><label>Müşteri *</label><select id="quote-customer" required></select></div>
+              <div><label>Proje</label><select id="quote-project"><option value="">Seçilmedi</option></select></div>
+              <div><label>KDV (%)</label><input type="number" step="1" id="quote-vat" value="20" /></div>
+              <div>
+                <label>Durum</label>
+                <select id="quote-status">
+                  <option value="draft">draft</option>
+                  <option value="sent">sent</option>
+                  <option value="approved">approved</option>
+                  <option value="rejected">rejected</option>
+                </select>
+              </div>
+            </div>
 
-      <div class="card">
-        <h2>Teklif Listesi</h2>
-        <table>
-          <thead>
-            <tr><th>Teklif No</th><th>Başlık</th><th>Müşteri / Proje</th><th>KDV Dahil Tutar</th><th>Durum</th><th>İşlemler</th></tr>
-          </thead>
-          <tbody id="quotes-body"></tbody>
-        </table>
-      </div>
-    </section>
+            <div class="draft-items">
+              <div class="draft-head">
+                <strong style="font-size:13px;">Teklif Kalemleri (Açıklama / Miktar / Birim / Fiyat)</strong>
+                <button type="button" class="btn-secondary" onclick="window.addDraftRow()">+ Kalem Satırı Ekle</button>
+              </div>
+              <div id="draft-rows"></div>
+            </div>
+
+            <div class="terms-grid">
+              <div><label>Geçerlilik (Gün)</label><input type="number" id="quote-validity" value="15" min="1" /></div>
+              <div><label>Ödeme Koşulları</label><input type="text" id="quote-payment" value="%30 avans, bakiye iş teslimi / hak edişe göre" /></div>
+              <div><label>Akbank IBAN</label><input type="text" id="quote-iban" value="Akbank — TR29 0004 6010 5488 8000 1552 74" /></div>
+            </div>
+            <div style="margin-bottom:16px;">
+              <label>Ek Şartlar / Teslim &amp; Revizyon Notu</label>
+              <textarea id="quote-notes">Teslim ve sunum süresi karşılıklı mutabakatla belirlenir; teslim sonrası talep edilen kapsam dışı revizyonlar ayrıca fiyatlandırılır. KDV hariçtir.</textarea>
+            </div>
+
+            <div class="totals-bar">
+              <div>Ara Toplam: <strong id="draft-sub">₺0,00</strong></div>
+              <div>KDV: <strong id="draft-vat">₺0,00</strong></div>
+              <div>Genel Toplam: <strong id="draft-total">₺0,00</strong></div>
+              <button type="submit" class="btn">Teklifi Kaydet</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Teklif Listesi</h2>
+          <table>
+            <thead>
+              <tr><th>Teklif No</th><th>Başlık</th><th>Müşteri / Proje</th><th>KDV Dahil Tutar</th><th>Durum</th><th>İşlemler</th></tr>
+            </thead>
+            <tbody id="quotes-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <footer class="page-footer">
+      <div><strong>NobleVent Klima Havalandırma</strong> — Esatpaşa Mah. Ziyapaşa Cad. Güzel Bahar Sok. No:2D Ataşehir / İstanbul</div>
+      <div>Tel: +90 542 348 27 28 | info@noblevent.com.tr</div>
+    </footer>
   </main>
 
   <div id="detail-modal" class="modal-backdrop">
@@ -248,6 +278,15 @@
   <script>
     const SUPABASE_URL = "https://sxanbopleoyroyabsiby.supabase.co";
     const SUPABASE_KEY = "sb_publishable_2Z0aeszn1_GkJOqiJU0tTw_GNasMR_9";
+    const DEFAULT_IBAN = "Akbank — TR29 0004 6010 5488 8000 1552 74";
+    const COMPANY_ADDRESS = "Esatpaşa Mah. Ziyapaşa Cad. Güzel Bahar Sok. No:2D Ataşehir / İstanbul";
+
+    const LOGO_SVG = `<svg width="46" height="52" viewBox="0 0 64 72" fill="none">
+      <path d="M32 3L58 13V34C58 51.5 46.8 63.8 32 69C17.2 63.8 6 51.5 6 34V13L32 3Z" fill="#0b132b" stroke="#c59b27" stroke-width="3.5"/>
+      <circle cx="32" cy="36" r="14" fill="#13224a" stroke="#e5c158" stroke-width="2"/>
+      <path d="M32 23C36 23 38 28 34 34C30 34 28 29 32 23ZM45 36C45 40 40 42 34 38C34 34 39 32 45 36ZM32 49C28 49 26 44 30 38C34 38 36 43 32 49ZM19 36C19 32 24 30 30 34C30 38 25 40 19 36Z" fill="#e5c158"/>
+      <circle cx="32" cy="36" r="4.2" fill="#fff"/>
+    </svg>`;
 
     let allCustomers = [], allProjects = [], allQuotes = [], activeQuote = null, activeItems = [];
     let supabaseClient = null;
@@ -255,6 +294,15 @@
     const fmt = (n) => new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(Number(n || 0));
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
     const getLineTotal = (i) => Number(i?.line_total ?? (Number(i?.qty || 0) * Number(i?.unit_price || 0)));
+
+    function readQuoteTermsMeta(quoteId) {
+      try {
+        return JSON.parse(localStorage.getItem("nv_quote_meta_" + quoteId) || "null") || {};
+      } catch { return {}; }
+    }
+    function saveQuoteTermsMeta(quoteId, meta) {
+      try { localStorage.setItem("nv_quote_meta_" + quoteId, JSON.stringify(meta)); } catch {}
+    }
 
     function showToast(msg) {
       const t = document.getElementById("toast");
@@ -485,6 +533,12 @@
       if (!activeQuote) return;
       const cust = allCustomers.find(c => c.id === activeQuote.customer_id);
       const proj = allProjects.find(p => p.id === activeQuote.project_id);
+      const meta = readQuoteTermsMeta(activeQuote.id);
+      const validityDays = Number(meta.validityDays || 15);
+      const paymentTerms = meta.payment || "%30 avans, bakiye iş teslimi / hak edişe göre";
+      const iban = meta.iban || DEFAULT_IBAN;
+      const notes = meta.notes || "Teslim ve sunum süresi karşılıklı mutabakatla belirlenir; teslim sonrası talep edilen kapsam dışı revizyonlar ayrıca fiyatlandırılır. KDV hariçtir.";
+
       const vatRate = Number(activeQuote.vat_rate ?? 20);
       const sub = activeItems.length ? activeItems.reduce((s, i) => s + getLineTotal(i), 0) : Number(activeQuote.subtotal || 0);
       const vat = (sub * vatRate) / 100;
@@ -493,27 +547,34 @@
         ? activeItems.map((i, idx) => `<tr><td>${i.line_no ?? (idx+1)}</td><td>${esc(i.description)}</td><td>${i.qty} ${esc(i.unit||"")}</td><td style="text-align:right">${fmt(i.unit_price)}</td><td style="text-align:right">${fmt(getLineTotal(i))}</td></tr>`).join("")
         : `<tr><td>1</td><td>${esc(activeQuote.title)}</td><td>1</td><td style="text-align:right">${fmt(sub)}</td><td style="text-align:right">${fmt(sub)}</td></tr>`;
 
-      const win = window.open("", "_blank", "width=900,height=720");
+      const win = window.open("", "_blank", "width=920,height=780");
       if (!win) { showToast("Pop-up engelleyiciyi kapatıp tekrar deneyin."); return; }
       win.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${esc(activeQuote.quote_no)}</title>
         <style>
-          body{font-family:Arial,sans-serif;padding:32px;color:#0f172a}
-          .top{display:flex;justify-content:space-between;border-bottom:3px solid #0f172a;padding-bottom:14px;margin-bottom:20px}
-          .meta{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;font-size:13px}
-          .box{border:1px solid #cbd5e1;padding:12px;border-radius:6px}
-          table{width:100%;border-collapse:collapse;margin-bottom:18px;font-size:13px}
+          body{font-family:Arial,sans-serif;padding:30px;color:#0f172a}
+          .top{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0b132b;padding-bottom:14px;margin-bottom:18px}
+          .brand-wrap{display:flex;align-items:center;gap:12px}
+          .brand-title{font-size:20px;font-weight:800;color:#0b132b}
+          .brand-sub{font-size:11px;color:#475569;line-height:1.5}
+          .meta{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;font-size:13px}
+          .box{border:1px solid #cbd5e1;padding:12px;border-radius:6px;background:#f8fafc}
+          table{width:100%;border-collapse:collapse;margin-bottom:16px;font-size:13px}
           th,td{border:1px solid #cbd5e1;padding:8px 10px;text-align:left}
-          th{background:#0f172a;color:#fff}
-          .tot{width:280px;margin-left:auto}.tot td{border:none;border-bottom:1px solid #e2e8f0}
-          .grand td{background:#0f172a;color:#fff;font-weight:700}
+          th{background:#0b132b;color:#fff}
+          .tot{width:290px;margin-left:auto;margin-bottom:18px}.tot td{border:none;border-bottom:1px solid #e2e8f0}
+          .grand td{background:#0b132b;color:#fff;font-weight:700}
+          .terms{border:1px solid #cbd5e1;border-radius:6px;padding:12px 14px;font-size:12px;line-height:1.65;background:#f8fafc;margin-bottom:28px}
+          .sign{display:grid;grid-template-columns:1fr 1fr;gap:36px;text-align:center;font-size:12px}
+          .sign-line{border-top:1px solid #64748b;margin-top:42px;padding-top:6px;font-weight:700}
+          .pdf-footer{margin-top:26px;padding-top:10px;border-top:1px solid #cbd5e1;font-size:11px;color:#475569;text-align:center}
         </style></head><body>
         <div class="top">
-          <div><h2 style="margin:0">NOBLEVENT</h2><div style="font-size:12px;color:#475569">+90 542 348 27 28 | info@noblevent.com.tr</div></div>
-          <div style="text-align:right;font-size:13px"><strong>FİYAT TEKLİFİ</strong><br>No: ${esc(activeQuote.quote_no)}<br>Tarih: ${new Date().toLocaleDateString("tr-TR")}</div>
+          <div class="brand-wrap">${LOGO_SVG}<div><div class="brand-title">NOBLEVENT KLİMA HAVALANDIRMA</div><div class="brand-sub">Mekanik Tesisat &amp; Havalandırma Sistemleri<br>Tel: +90 542 348 27 28 | E-posta: info@noblevent.com.tr | www.noblevent.com.tr</div></div></div>
+          <div style="text-align:right;font-size:12px;line-height:1.6"><strong style="font-size:16px">FİYAT TEKLİFİ</strong><br>No: <strong>${esc(activeQuote.quote_no)}</strong><br>Tarih: ${new Date().toLocaleDateString("tr-TR")}<br>Geçerlilik: <strong>${validityDays} Gün</strong></div>
         </div>
         <div class="meta">
-          <div class="box"><strong>Müşteri:</strong> ${esc(cust?.name || "-")}</div>
-          <div class="box"><strong>Başlık:</strong> ${esc(activeQuote.title)}${proj ? `<br><strong>Proje:</strong> ${esc(proj.code)} - ${esc(proj.title)}` : ""}</div>
+          <div class="box"><strong>Müşteri / Firma:</strong><br>${esc(cust?.name || "-")}${cust?.phone ? `<br>Tel: ${esc(cust.phone)}` : ""}</div>
+          <div class="box"><strong>Teklif Başlığı:</strong><br>${esc(activeQuote.title)}${proj ? `<br>Proje: ${esc(proj.code)} - ${esc(proj.title)}` : ""}</div>
         </div>
         <table><thead><tr><th>#</th><th>Açıklama</th><th>Miktar</th><th style="text-align:right">Birim</th><th style="text-align:right">Tutar</th></tr></thead><tbody>${rowsHtml}</tbody></table>
         <table class="tot">
@@ -521,6 +582,18 @@
           <tr><td>KDV (%${vatRate})</td><td style="text-align:right">${fmt(vat)}</td></tr>
           <tr class="grand"><td>Genel Toplam</td><td style="text-align:right">${fmt(total)}</td></tr>
         </table>
+        <div class="terms">
+          <strong>Teklif Süresi &amp; Ticari Koşullar:</strong><br>
+          • İşbu teklif düzenlenme tarihinden itibaren <strong>${validityDays} gün</strong> geçerlidir.<br>
+          • <strong>Ödeme Koşulları:</strong> ${esc(paymentTerms)}<br>
+          • <strong>Banka / IBAN:</strong> ${esc(iban)}<br>
+          • ${esc(notes)}
+        </div>
+        <div class="sign">
+          <div><div><strong>NOBLEVENT</strong></div><div style="color:#64748b">Gürhan OKAY — Firma Yetkilisi</div><div class="sign-line">İmza / Kaşe</div></div>
+          <div><div><strong>MÜŞTERİ ONAYI</strong></div><div style="color:#64748b">${esc(cust?.name || "-")}</div><div class="sign-line">İmza / Kaşe</div></div>
+        </div>
+        <div class="pdf-footer"><strong>NobleVent Klima Havalandırma</strong> — ${esc(COMPANY_ADDRESS)}</div>
       </body></html>`);
       win.document.close(); win.focus();
       setTimeout(() => win.print(), 250);
@@ -556,6 +629,13 @@
       const vat_rate = Number(document.getElementById("quote-vat").value || 0);
       const status = document.getElementById("quote-status").value;
 
+      const metaToSave = {
+        validityDays: Number(document.getElementById("quote-validity").value || 15),
+        payment: document.getElementById("quote-payment").value.trim(),
+        iban: document.getElementById("quote-iban").value.trim() || DEFAULT_IBAN,
+        notes: document.getElementById("quote-notes").value.trim()
+      };
+
       const draftItems = [...document.querySelectorAll("#draft-rows .draft-row")].map(r => ({
         description: r.querySelector(".d-desc").value.trim(),
         qty: Number(r.querySelector(".d-qty").value || 1),
@@ -576,16 +656,18 @@
       }]).select().single();
       if (qErr) { showToast(qErr.message); return; }
 
-      const rowsToInsert = draftItems.map((i, idx) => ({
-        ...i,
-        quote_id: createdQuote.id,
-        line_no: idx + 1
-      }));
+      saveQuoteTermsMeta(createdQuote.id, metaToSave);
+
+      const rowsToInsert = draftItems.map((i, idx) => ({ ...i, quote_id: createdQuote.id, line_no: idx + 1 }));
       const { error: iErr } = await supabaseClient.from("quote_items").insert(rowsToInsert);
       if (iErr) { showToast("Teklif eklendi ama kalem hatası: " + iErr.message); return; }
 
       e.target.reset();
       document.getElementById("quote-vat").value = 20;
+      document.getElementById("quote-validity").value = 15;
+      document.getElementById("quote-payment").value = "%30 avans, bakiye iş teslimi / hak edişe göre";
+      document.getElementById("quote-iban").value = DEFAULT_IBAN;
+      document.getElementById("quote-notes").value = "Teslim ve sunum süresi karşılıklı mutabakatla belirlenir; teslim sonrası talep edilen kapsam dışı revizyonlar ayrıca fiyatlandırılır. KDV hariçtir.";
       document.getElementById("draft-rows").innerHTML = "";
       window.addDraftRow();
       showToast("Teklif ve kalemleri kaydedildi.");
