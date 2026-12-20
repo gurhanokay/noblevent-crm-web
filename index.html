@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NobleVent CRM — Yönetim Paneli</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0b132b" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
   <style>
     :root {
       --bg: #f1f5f9; --surface: #ffffff; --sidebar: #0b132b;
@@ -513,6 +516,12 @@
     initClient();
     supabaseClient.auth.getSession().then(({ data }) => setAuthState(data.session));
     supabaseClient.auth.onAuthStateChange((_event, session) => setAuthState(session));
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
